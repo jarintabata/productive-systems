@@ -48,12 +48,17 @@ h1,h2{text-wrap:balance}
 </header>
 
 <!-- Hero -->
-<section id="top" class="sec" style="padding: 120px 40px 104px">
-<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; justify-content: flex-start; align-items: center">
+<section id="top" class="sec" style="position: relative; overflow: hidden; touch-action: pan-y; padding: 120px 40px 104px">
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none">
+<span id="hero-p" style="position: absolute; left: 0; top: 0; font-family: 'Cal Sans', sans-serif; line-height: 1; color: #16181A; opacity: 0; will-change: transform; transform-origin: 50% 50%">p</span>
+<span id="hero-dot" style="position: absolute; left: 0; top: 0; background: #B87A4E; opacity: 0; will-change: transform; transform-origin: 50% 50%"></span>
+<span id="hero-s" style="position: absolute; left: 0; top: 0; font-family: 'Cal Sans', sans-serif; line-height: 1; color: #16181A; opacity: 0; will-change: transform; transform-origin: 50% 50%">s</span>
+</div>
+<div style="position: relative; pointer-events: none; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; justify-content: flex-start; align-items: center">
 
 <h1 class="hero-h" style="margin: 0; max-width: 980px; font-family: 'Hedvig Letters Serif', Georgia, serif; font-weight: 400; font-size: 72px; line-height: 1.04; letter-spacing: -0.015em; text-align: center">Intelligent software for the operational work that slows businesses down.</h1>
 <p style="margin: 0; max-width: 680px; font-size: 20px; color: #3D4044; text-align: center">We build simple products for specific audiences. Each one solves one or two recurring, high-friction problems — the kind that cost a team hours every week and a company revenue every year.</p>
-<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding-top: 8px">
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding-top: 8px; pointer-events: auto">
 <a href="#contact" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 8px; background: #8A5232; color: #FFFFFF; text-decoration: none; font-weight: 500">Become a customer-partner</a>
 <a href="#products" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 8px; border: 1px solid #8C8B85; color: #16181A; text-decoration: none; font-weight: 500">See what we're building</a>
 </div>
@@ -173,5 +178,199 @@ h1,h2{text-wrap:balance}
 </footer>
 
 </div>
+<script>
+(function () {
+class DCLogic { constructor() { this.props = {}; } }
+class Component extends DCLogic {
+renderVals() {
+if (!this._h) {
+const self = this;
+this._els = {};
+this._h = {
+setHero: function (el) { self._hero = el; },
+setP: function (el) { self._els.p = el; },
+setDot: function (el) { self._els.dot = el; },
+setS: function (el) { self._els.s = el; },
+heroDown: function (e) { self._down(e); },
+heroMove: function (e) { self._move(e); },
+heroUp: function (e) { self._up(e); }
+};
+}
+return Object.assign({ accent: this.props.accent ?? '#8A5232' }, this._h);
+}
+componentDidMount() {
+const C = this._cfg = { opacity: 0.15, speed: 2.5, size: 240, mu: 1.0, target: 22, maxFling: 900 };
+const self = this;
+const order = ['p', 'dot', 's'];
+const v0 = [[18, 11], [-14, 16], [12, -15]];
+this._bodies = order.map(function (k, i) {
+return { k: k, el: self._els[k], x: 0, y: 0, vx: v0[i][0], vy: v0[i][1], a: [0, 0.4, -0.3][i], w: [0.15, -0.2, 0.1][i], r: 1, m: 1, I: 1, bw: 0, bh: 0, held: false };
+});
+this._reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (this._reduce) this._bodies.forEach(function (b) { b.vx = 0; b.vy = 0; b.w = 0; });
+this._visible = true;
+this._last = performance.now();
+const start = function () {
+if (!self._hero) return;
+self._layout(); self._place();
+self._onResize = function () { self._layout(); };
+window.addEventListener('resize', self._onResize);
+if ('IntersectionObserver' in window) {
+self._io = new IntersectionObserver(function (entries) {
+self._visible = entries[0].isIntersecting;
+if (self._visible && !self._raf) { self._last = performance.now(); self._raf = requestAnimationFrame(self._tick); }
+});
+self._io.observe(self._hero);
+}
+self._tick = function (t) { self._raf = null; self._step(t); if (self._visible) self._raf = requestAnimationFrame(self._tick); };
+self._raf = requestAnimationFrame(self._tick);
+};
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); else start();
+}
+componentWillUnmount() {
+if (this._raf) cancelAnimationFrame(this._raf);
+if (this._io) this._io.disconnect();
+if (this._onResize) window.removeEventListener('resize', this._onResize);
+}
+_scale() { return this._hero && this._hero.clientWidth < 700 ? 0.6 : 1; }
+_layout() {
+const C = this._cfg, size = C.size * this._scale();
+this._bodies.forEach(function (b) {
+if (!b.el) return;
+if (b.k === 'dot') {
+const d = size * 0.24;
+b.el.style.width = d + 'px'; b.el.style.height = d + 'px'; b.el.style.borderRadius = (d * 0.17) + 'px';
+b.bw = d; b.bh = d; b.r = d * 0.6;
+} else {
+b.el.style.fontSize = size + 'px'; b.el.style.transform = 'none';
+const rc = b.el.getBoundingClientRect();
+b.bw = rc.width; b.bh = rc.height; b.r = Math.min(b.bw, b.bh) * 0.42;
+}
+b.m = b.r * b.r; b.I = 0.5 * b.m * b.r * b.r;
+});
+this._bodies.forEach(this._paint.bind(this));
+}
+_paint(b) {
+if (!b.el) return;
+const base = b.k === 'dot' ? Math.min(1, this._cfg.opacity * 3) : this._cfg.opacity;
+b.el.style.opacity = b.held ? Math.min(1, base * 1.8) : base;
+}
+_place() {
+const W = this._hero.clientWidth, H = this._hero.clientHeight;
+this._bodies.forEach(function (b, i) { b.x = W * (0.2 + 0.3 * i); b.y = H * (0.35 + 0.15 * (i % 2)); });
+}
+_resolve(A, B, nx, ny) {
+const mu = this._cfg.mu;
+const mass = function (b) { return b.held ? 1e9 : b.m; };
+const inert = function (b) { return b.held ? 1e15 : b.I; };
+const cross = function (ax, ay, bx, by) { return ax * by - ay * bx; };
+const invA = 1 / mass(A), invB = B ? 1 / mass(B) : 0, IA = inert(A), IB = B ? inert(B) : Infinity;
+const rax = nx * A.r, ray = ny * A.r, rbx = B ? -nx * B.r : 0, rby = B ? -ny * B.r : 0;
+const vAx = A.vx - A.w * ray, vAy = A.vy + A.w * rax;
+const vBx = B ? B.vx - B.w * rby : 0, vBy = B ? B.vy + B.w * rbx : 0;
+const rvx = vBx - vAx, rvy = vBy - vAy, vn = rvx * nx + rvy * ny;
+if (vn >= 0) return;
+const jn = -2 * vn / (invA + invB);
+let tx = rvx - vn * nx, ty = rvy - vn * ny, jt = 0;
+const tl = Math.hypot(tx, ty);
+if (tl > 1e-6) {
+tx /= tl; ty /= tl;
+const vt = rvx * tx + rvy * ty;
+const raxt = cross(rax, ray, tx, ty), rbxt = cross(rbx, rby, tx, ty);
+const den = invA + invB + raxt * raxt / IA + (B ? rbxt * rbxt / IB : 0);
+jt = -vt / den; const lim = mu * jn; jt = Math.max(-lim, Math.min(lim, jt));
+}
+const Px = jn * nx + jt * tx, Py = jn * ny + jt * ty;
+if (!A.held) { A.vx -= Px * invA; A.vy -= Py * invA; A.w -= cross(rax, ray, Px, Py) / IA; }
+if (B && !B.held) { B.vx += Px * invB; B.vy += Py * invB; B.w += cross(rbx, rby, Px, Py) / IB; }
+}
+_step(t) {
+const C = this._cfg, raw = Math.min(0.05, (t - this._last) / 1000), dt = raw * C.speed;
+this._last = t;
+const W = this._hero.clientWidth, H = this._hero.clientHeight, bodies = this._bodies, g = this._grab, self = this;
+bodies.forEach(function (b) {
+if (b.held && g) {
+const nx = Math.max(b.r, Math.min(W - b.r, g.tx)), ny = Math.max(b.r, Math.min(H - b.r, g.ty));
+b.vx = raw > 0 ? (nx - b.x) / raw / C.speed : 0; b.vy = raw > 0 ? (ny - b.y) / raw / C.speed : 0;
+b.x = nx; b.y = ny; b.a += b.w * dt; return;
+}
+b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+if (b.x - b.r < 0) { b.x = b.r; self._resolve(b, null, -1, 0); }
+if (b.x + b.r > W) { b.x = W - b.r; self._resolve(b, null, 1, 0); }
+if (b.y - b.r < 0) { b.y = b.r; self._resolve(b, null, 0, -1); }
+if (b.y + b.r > H) { b.y = H - b.r; self._resolve(b, null, 0, 1); }
+});
+for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
+const A = bodies[i], B = bodies[j], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), m = A.r + B.r;
+if (d > 0 && d < m) {
+const nx = dx / d, ny = dy / d, ov = m - d;
+if (A.held) { B.x += nx * ov; B.y += ny * ov; }
+else if (B.held) { A.x -= nx * ov; A.y -= ny * ov; }
+else { A.x -= nx * ov / 2; A.y -= ny * ov / 2; B.x += nx * ov / 2; B.y += ny * ov / 2; }
+this._resolve(A, B, nx, ny);
+}
+}
+bodies.forEach(function (b) {
+if (!b.held && !self._reduce) {
+const s = Math.hypot(b.vx, b.vy);
+if (s > 0) { const k = 1 + (C.target / s - 1) * 0.012; b.vx *= k; b.vy *= k; }
+} else if (!b.held) { b.vx *= 0.97; b.vy *= 0.97; b.w *= 0.97; }
+b.w = Math.max(-3, Math.min(3, b.w)); if (Math.abs(b.w) > 1.2) b.w *= 0.99;
+if (b.el) b.el.style.transform = 'translate(' + (b.x - b.bw / 2).toFixed(1) + 'px,' + (b.y - b.bh / 2).toFixed(1) + 'px) rotate(' + b.a.toFixed(3) + 'rad)';
+});
+}
+_pt(e) { const r = this._hero.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; }
+_hit(p) {
+let best = null, bd = Infinity;
+(this._bodies || []).forEach(function (b) { const d = Math.hypot(p.x - b.x, p.y - b.y); if (d < b.r * 1.05 && d < bd) { bd = d; best = b; } });
+return best;
+}
+_down(e) {
+if (!this._hero || !this._bodies) return;
+const p = this._pt(e), b = this._hit(p);
+if (!b) return;
+e.preventDefault();
+if (this._hero.setPointerCapture) this._hero.setPointerCapture(e.pointerId);
+b.held = true; this._paint(b); this._hero.style.cursor = 'grabbing';
+this._grab = { b: b, ox: p.x - b.x, oy: p.y - b.y, tx: b.x, ty: b.y, hist: [p] };
+if (!this._raf) { this._last = performance.now(); this._raf = requestAnimationFrame(this._tick); }
+}
+_move(e) {
+if (!this._hero || !this._bodies) return;
+const p = this._pt(e), g = this._grab;
+if (g) { g.hist.push(p); if (g.hist.length > 6) g.hist.shift(); g.tx = p.x - g.ox; g.ty = p.y - g.oy; e.preventDefault(); return; }
+this._hero.style.cursor = this._hit(p) ? 'grab' : '';
+}
+_up() {
+const g = this._grab; if (!g) return;
+const b = g.b, h = g.hist, C = this._cfg;
+if (h.length > 1) {
+const a = h[0], z = h[h.length - 1], dt = Math.max(16, z.t - a.t) / 1000;
+let vx = (z.x - a.x) / dt, vy = (z.y - a.y) / dt; const s = Math.hypot(vx, vy);
+if (s > C.maxFling) { vx *= C.maxFling / s; vy *= C.maxFling / s; }
+if (s >= 5) { b.vx = vx / C.speed; b.vy = vy / C.speed; }
+}
+b.held = false; this._paint(b); this._grab = null;
+if (this._hero) this._hero.style.cursor = 'grab';
+}
+}
+
+(function () {
+var hero = document.getElementById('top');
+if (!hero || !window.requestAnimationFrame) return;
+var c = new Component(); c.props = {}; c.renderVals();
+var h = c._h;
+h.setHero(hero);
+h.setP(document.getElementById('hero-p'));
+h.setDot(document.getElementById('hero-dot'));
+h.setS(document.getElementById('hero-s'));
+hero.addEventListener('pointerdown', h.heroDown);
+hero.addEventListener('pointermove', h.heroMove);
+hero.addEventListener('pointerup', h.heroUp);
+hero.addEventListener('pointercancel', h.heroUp);
+c.componentDidMount();
+})();
+})();
+</script>
 </body>
 </html>
